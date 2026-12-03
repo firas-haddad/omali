@@ -77,6 +77,9 @@ html[dir="ltr"] .pill-toggle.monthly .active-bg{right:4px;left:auto}
         <i class="fa-solid fa-right-to-bracket" style="font-size:12px;color:#9ca3af"></i>
         <span data-ar="عندي حساب - تسجيل دخول" data-en="I have an account - Login">عندي حساب - تسجيل دخول</span>
       </button>
+     <button onclick="loginOffline()" style="width:100%;background:#222;border:1px solid #fbbf24;color:#fbbf24;padding:14px;border-radius:16px;font-weight:800;font-size:13px;margin-top:10px">
+  <span data-ar="دخول بدون إنترنت" data-en="Enter Offline">دخول بدون إنترنت</span>
+</button>
       <div style="display:flex;gap:14px;justify-content:center;margin-top:14px">
         <span style="display:flex;align-items:center;gap:5px;color:#6b7280;font-size:10px;font-weight:700"><span style="width:14px;height:14px;background:rgba(34,197,94,0.15);border-radius:50%;display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-check" style="font-size:7px;color:#22c55e"></i></span> <span data-ar="مجاني" data-en="Free">مجاني</span></span>
         <span style="display:flex;align-items:center;gap:5px;color:#6b7280;font-size:10px;font-weight:700"><span style="width:14px;height:14px;background:rgba(251,191,36,0.15);border-radius:50%;display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-check" style="font-size:7px;color:#fbbf24"></i></span> <span data-ar="لكل العمال" data-en="All Workers">لكل العمال</span></span>
@@ -631,7 +634,18 @@ function setUserName(user){
     loadFeedbacks();
   }
 }
-
+function loginOffline() {
+  let uid = localStorage.getItem('firas_last_uid');
+  if (!uid) {
+    showToast(currentLang==='en'?'Login once with internet first':'لازم تدخل مرة وحدة با الأنترنت بـ Google أولاً', true);
+    return;
+  }
+  currentUserId = uid;
+  loadLocal();
+  render();
+  hide('lockScreen');
+  setUserName({ displayName: localStorage.getItem('firas_saved_name') || 'مقاول', email: '', uid: uid });
+}
 async function loginGoogle(){
   const provider = new firebase.auth.GoogleAuthProvider();
   provider.addScope('email'); provider.addScope('profile');
@@ -658,13 +672,13 @@ async function loginGoogle(){
 }
 auth.getRedirectResult().then((r)=>{ if(r && r.user){ currentUserId=r.user.uid; hide('lockScreen'); setUserName(r.user); cloudLoad(); }}).catch(()=>{});
 function logout(){
-  localStorage.removeItem('firas_last_uid');
   auth.signOut().then(()=>{ location.reload(); });
 }
 auth.onAuthStateChanged(user => {
   if (user) {
     currentUserId = user.uid;
     localStorage.setItem('firas_last_uid', user.uid);
+    localStorage.setItem('firas_saved_name', user.displayName || user.email || 'مقاول');
     loadLocal();
     render();
     hide('lockScreen');
