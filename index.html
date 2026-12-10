@@ -77,9 +77,6 @@ html[dir="ltr"] .pill-toggle.monthly .active-bg{right:4px;left:auto}
         <i class="fa-solid fa-right-to-bracket" style="font-size:12px;color:#9ca3af"></i>
         <span data-ar="عندي حساب - تسجيل دخول" data-en="I have an account - Login">عندي حساب - تسجيل دخول</span>
       </button>
-     <button onclick="loginOffline()" style="width:100%;background:#222;border:1px solid #fbbf24;color:#fbbf24;padding:14px;border-radius:16px;font-weight:800;font-size:13px;margin-top:10px">
-  <span data-ar="دخول بدون إنترنت" data-en="Enter Offline">دخول بدون إنترنت</span>
-</button>
       <div style="display:flex;gap:14px;justify-content:center;margin-top:14px">
         <span style="display:flex;align-items:center;gap:5px;color:#6b7280;font-size:10px;font-weight:700"><span style="width:14px;height:14px;background:rgba(34,197,94,0.15);border-radius:50%;display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-check" style="font-size:7px;color:#22c55e"></i></span> <span data-ar="مجاني" data-en="Free">مجاني</span></span>
         <span style="display:flex;align-items:center;gap:5px;color:#6b7280;font-size:10px;font-weight:700"><span style="width:14px;height:14px;background:rgba(251,191,36,0.15);border-radius:50%;display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-check" style="font-size:7px;color:#fbbf24"></i></span> <span data-ar="لكل العمال" data-en="All Workers">لكل العمال</span></span>
@@ -634,18 +631,7 @@ function setUserName(user){
     loadFeedbacks();
   }
 }
-function loginOffline() {
-  let uid = localStorage.getItem('firas_last_uid');
-  if (!uid) {
-    showToast(currentLang==='en'?'Login once with internet first':'لازم تدخل مرة وحدة با الأنترنت بـ Google أولاً', true);
-    return;
-  }
-  currentUserId = uid;
-  loadLocal();
-  render();
-  hide('lockScreen');
-  setUserName({ displayName: localStorage.getItem('firas_saved_name') || 'مقاول', email: '', uid: uid });
-}
+
 async function loginGoogle(){
   const provider = new firebase.auth.GoogleAuthProvider();
   provider.addScope('email'); provider.addScope('profile');
@@ -672,13 +658,13 @@ async function loginGoogle(){
 }
 auth.getRedirectResult().then((r)=>{ if(r && r.user){ currentUserId=r.user.uid; hide('lockScreen'); setUserName(r.user); cloudLoad(); }}).catch(()=>{});
 function logout(){
+  localStorage.removeItem('firas_last_uid');
   auth.signOut().then(()=>{ location.reload(); });
 }
 auth.onAuthStateChanged(user => {
   if (user) {
     currentUserId = user.uid;
     localStorage.setItem('firas_last_uid', user.uid);
-    localStorage.setItem('firas_saved_name', user.displayName || user.email || 'مقاول');
     loadLocal();
     render();
     hide('lockScreen');
@@ -774,14 +760,36 @@ async function cloudSaveReal(){
 function getWeekStart(d){let dt=new Date(d);let day=dt.getDay();let diff=day===6?0:day+1;dt.setDate(dt.getDate()-diff);dt.setHours(0,0,0,0);return dt;}
 function fmt(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
 function en(n){return Number(n||0).toLocaleString('en-US');}
-function formatDays(n){
-  if(!n) return currentLang==='en' ? "0 Days" : "0 أيام";
+function formatDays(n) {
+  if (!n) return currentLang === 'en' ? "0 Days" : "0 أيام";
   let full = Math.floor(n + 0.000001);
-  let extra = Math.round((n - full) * defaultWorkHours);
-  if(extra >= defaultWorkHours){ full += 1; extra = 0; }
-  if(extra === 0) return currentLang==='en' ? `${en(full)} ${full===1?t('day'):t('days')}` : `${en(full)} ${t('days')}`;
-  if(full === 0) return currentLang==='en' ? `${en(extra)} hours` : `${en(extra)} ساعات`;
-  return currentLang==='en' ? `${en(full)} ${t('days')} + ${en(extra)} extra hours` : `${en(full)} ${t('days')} + ${en(extra)} ساعات اضافي`;
+  let frac = n - full;
+  if (Math.abs(frac - 0.5) < 0.01) frac = 0.5;
+  if (frac < 0.01) frac = 0;
+  let isEn = currentLang === 'en';
+  let daysWord = full === 1 ? t('day') : t('days');
+  let base = full > 0 ? `${en(full)} ${daysWord}` : '';
+  if (frac === 0) {
+    return base || (isEn ? "0 Days" : "0 أيام");
+  }
+  if (frac === 0.5) {
+    let halfTxt = isEn ? 'Half day' : 'نص يوم';
+    if (full === 0) return halfTxt;
+    return `${base} + ${halfTxt}`;
+  }
+  if (frac > 0.5) {
+    let extraH = Math.round((frac - 0.5) * defaultWorkHours);
+    let halfTxt = isEn ? 'Half day' : 'نص يوم';
+    let extraTxt = isEn ? `${en(extraH)} extra hours` : `${en(extraH)} ساعات اضافي`;
+    if (full === 0) return `${halfTxt} + ${extraTxt}`;
+    return `${base} + ${halfTxt} + ${extraTxt}`;
+  }
+  let hrs = Math.round(frac * defaultWorkHours);
+  if (full === 0) {
+    return isEn ? `${en(hrs)} hours` : `${en(hrs)} ساعات`;
+  }
+  let extraTxt2 = isEn ? `${en(hrs)} extra hours` : `${en(hrs)} ساعات اضافي`;
+  return `${base} + ${extraTxt2}`;
 }
 function getWeekDays(){if(viewMode==='monthly') return getMonthDays();let a=[];for(let i=0;i<7;i++){let d=new Date(currentWeekStart);d.setDate(currentWeekStart.getDate()+i);a.push(d);}return a;}
 function getMonthDays(){let now=new Date(currentWeekStart); let year=now.getFullYear(), month=now.getMonth(); let daysInMonth=new Date(year, month+1, 0).getDate(); let arr=[]; for(let i=1;i<=daysInMonth;i++){let d=new Date(year,month,i); arr.push(d);} return arr;}
