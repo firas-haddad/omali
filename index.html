@@ -797,7 +797,6 @@ function getMonthDays(){let now=new Date(currentWeekStart); let year=now.getFull
 function attendanceToFraction(v){if(v===true)return 1;if(!v)return 0;if(typeof v==='number')return v;return 0;}
 function getDayStatusLabel(frac, isFriday) {
   let isEn = currentLang === 'en';
-  if (isFriday && frac === 0) return isEn ? '🛑 Friday Off' : '🛑 عطلة - الجمعة';
   if (frac === 0) return isEn ? '❌ Absent' : '❌ غائب';
   if (frac === 1) return isEn ? '✅ (Full)' : '✅ (كامل)';
   if (frac === 0.5) return isEn ? '🟡 (Half day)' : '🟡 (نص يوم)';
