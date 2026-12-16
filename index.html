@@ -1167,7 +1167,8 @@ function sendWhatsAppImage(id){
   let sum=days.reduce((s,d)=>s+attendanceToFraction(attendance[id]?attendance[id][fmt(d)]:0),0);
   let total=Math.round(sum*w.wage); let adv=getAdvancesTotal(id); let net=total-adv+getExpensesTotal(id);
   let canvas=document.getElementById('shareCanvas');
-  let neededH = 380 + days.length*75 + 350;
+  let expListImg = getExpensesList(id);
+let neededH = 380 + days.length * 75 + 350 + expListImg.length * 55;
   canvas.width=1080; canvas.height=neededH;
   let ctx=canvas.getContext('2d');
   ctx.fillStyle='#0f0f0f';ctx.fillRect(0,0,canvas.width,canvas.height);
@@ -1188,7 +1189,13 @@ function sendWhatsAppImage(id){
   ctx.fillStyle='white';ctx.font='bold 30px sans-serif'; ctx.fillText(`${currentLang==='en'?'Days':'عدد الأيام'}: ${formatDays(sum)}`,900,y+50);
   ctx.fillStyle='#a1a1aa';ctx.font='bold 28px sans-serif'; ctx.fillText(`${currentLang==='en'?'Due':'المستحق'}: ${en(total)} ${t('currency')}`,900,y+100);
   ctx.fillStyle='#f87171'; ctx.fillText(`${currentLang==='en'?'Advance':'السلف'}: ${en(adv)} ${t('currency')}`,900,y+150);
-  ctx.fillStyle='#fbbf24';ctx.font='bold 44px sans-serif'; ctx.fillText(`${currentLang==='en'?'Total':'المجموع'}: ${en(net)} ${t('currency')}`,900,y+230);
+  ctx.fillStyle='#fbbf24';ctx.font='bold 44px sans-serif'; 
+  expListImg.forEach(x=>{
+  ctx.fillStyle='#22c55e'; ctx.font='bold 26px sans-serif'; ctx.textAlign='right';
+  ctx.fillText(`${en(x.amount)} د.ع - ${x.reason||''}`, 900, y);
+  y+=55;
+});
+  ctx.fillText(`${currentLang==='en'?'Total':'المجموع'}: ${en(net)} ${t('currency')}`,900,y+230+getExpensesList(id).length*45);
   canvas.toBlob(blob=>{
     let file=new File([blob],`${w.name}.png`,{type:'image/png'});
     if(navigator.share&&navigator.canShare({files:[file]})){navigator.share({files:[file]});}
