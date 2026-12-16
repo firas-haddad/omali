@@ -1185,17 +1185,26 @@ let neededH = 380 + days.length * 75 + 350 + expListImg.length * 55;
     ctx.fillStyle=frac>1?'#fbbf24':frac>0?'#22c55e':'#71717a'; ctx.font='bold 26px sans-serif';ctx.textAlign='right'; ctx.fillText(`${d.toLocaleDateString(currentLang==='en'?'en-US':'ar-IQ',{weekday:'long'})} - ${label}`,900,y);
     ctx.textAlign='left';ctx.fillStyle='#d4d4d8';ctx.font='22px monospace';ctx.fillText(`${ds}`,90,y); y+=75;
   });
-  y+=20; ctx.fillStyle='#333';ctx.fillRect(80,y,920,300); ctx.textAlign='right';
-  ctx.fillStyle='white';ctx.font='bold 30px sans-serif'; ctx.fillText(`${currentLang==='en'?'Days':'عدد الأيام'}: ${formatDays(sum)}`,900,y+50);
-  ctx.fillStyle='#a1a1aa';ctx.font='bold 28px sans-serif'; ctx.fillText(`${currentLang==='en'?'Due':'المستحق'}: ${en(total)} ${t('currency')}`,900,y+100);
-  ctx.fillStyle='#f87171'; ctx.fillText(`${currentLang==='en'?'Advance':'السلف'}: ${en(adv)} ${t('currency')}`,900,y+150);
-  ctx.fillStyle='#fbbf24';ctx.font='bold 44px sans-serif'; 
-  expListImg.forEach(x=>{
-  ctx.fillStyle='#22c55e'; ctx.font='bold 26px sans-serif'; ctx.textAlign='right';
-  ctx.fillText(`${en(x.amount)} د.ع - ${x.reason||''}`, 900, y);
-  y+=55;
+y+=20;
+let _boxH = 280 + expListImg.length*50;
+ctx.fillStyle='#333'; ctx.fillRect(80,y,920,_boxH); ctx.textAlign='right';
+
+ctx.fillStyle='white'; ctx.font='bold 30px sans-serif';
+ctx.fillText(`${currentLang==='en'?'Days':'عدد الأيام'}: ${formatDays(sum)}`,900,y+50);
+
+ctx.fillStyle='#fbbf24'; ctx.font='bold 32px sans-serif';
+ctx.fillText(`${currentLang==='en'?'Due':'المستحق'}: ${en(total)} ${t('currency')}`,900,y+105);
+
+ctx.fillStyle='#f87171'; ctx.font='bold 30px sans-serif';
+ctx.fillText(`${currentLang==='en'?'Advance':'السلف'}: ${en(adv)} ${t('currency')}`,900,y+155);
+
+expListImg.forEach((x,i)=>{
+  ctx.fillStyle='#4ade80'; ctx.font='bold 28px sans-serif';
+  ctx.fillText(`${en(x.amount)} ${t('currency')} - ${x.reason||''}`,900,y+205+i*50);
 });
-  ctx.fillText(`${currentLang==='en'?'Total':'المجموع'}: ${en(net)} ${t('currency')}`,900,y+230+getExpensesList(id).length*45);
+
+ctx.fillStyle='#22c55e'; ctx.font='bold 38px sans-serif';
+ctx.fillText(`${currentLang==='en'?'Total':'المجموع'}: ${en(net)} ${t('currency')}`,900,y+205+expListImg.length*50+45);
   canvas.toBlob(blob=>{
     let file=new File([blob],`${w.name}.png`,{type:'image/png'});
     if(navigator.share&&navigator.canShare({files:[file]})){navigator.share({files:[file]});}
