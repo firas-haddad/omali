@@ -988,7 +988,7 @@ function closeAdd() {
   let m = document.getElementById('addModal');
   if (m) m.style.display = 'none';
   window._delPhoto = false;
-  if (history.state && history.state.modal == 'add') { history.back(); }
+  if (history.state && (history.state.modal == 'add' || history.state.modal == 'edit')) { history.back(); }
 }
 function removePhoto(){document.getElementById('delPhotoModal').classList.remove('hidden');}
 function doDeletePhoto(){document.getElementById('delPhotoModal').classList.add('hidden');tempPhoto=null;window._delPhoto=true;let inp=document.getElementById('photoInput');if(inp) inp.value='';let prev=document.getElementById('photoPreview');if(prev){prev.src='';prev.classList.add('hidden');}let icon=document.getElementById('photoIcon');if(icon) icon.classList.remove('hidden');}
@@ -1080,7 +1080,7 @@ function setHours(h){
   closeHours();save();
 }
 function setCustomHours(){ let h=parseFloat(toEnDigits(document.getElementById('customHours').value)); if(!h || h<=0) return; if(h>24) return; setHours(h); }
-function changeWeek(d){ if(viewMode==='monthly'){  let nd=new Date(currentWeekStart); currentWeekStart=new Date(nd.getFullYear(), nd.getMonth()+d, 1); } else { let nd=new Date(currentWeekStart); nd.setDate(nd.getDate()+(d*7)); currentWeekStart=nd; } save(); if(currentProfileId) renderProfile(currentProfileId); else render(); }
+function changeWeek(d){ if(viewMode==='monthly'){  let nd=new Date(currentWeekStart); currentWeekStart=new Date(nd.getFullYear(), nd.getMonth()+d, 1); } else { let nd=new Date(currentWeekStart); nd.setDate(nd.getDate()+(d*7)); currentWeekStart=nd; } if(currentProfileId) renderProfile(currentProfileId); else render(); }
 function addAdvance(id){
   const inp=document.getElementById('advInput');
   if(!inp) return;
@@ -1108,10 +1108,10 @@ function settleWeek(id){
   let total=Math.round(sum*w.wage); let adv=getAdvancesTotal(id); let exp=getExpensesTotal(id);
   let daysData=weekDays.map(d=>{ let ds=fmt(d); let frac=attendanceToFraction(attendance[id]?attendance[id][fmt(d)]:0); let isFriday=d.getDay()===5; let label=getDayStatusLabel(frac,isFriday); return {date:ds, dayName: currentLang==='en' ? d.toLocaleDateString('en-US',{weekday:'long'}) : d.toLocaleDateString('ar-IQ-u-nu-latn',{weekday:'long'}), frac, label, amount:Math.round(frac*w.wage), isFriday}; });
   askConfirm(currentLang==='en'?`Settle ${w.name}?`:`تصفية ${w.name}؟`, `${t('total')} ${en(total)} - ${en(adv)}${exp?' + '+en(exp):''} = ${en(total-adv+exp)} ${t('currency')}`, ()=>{
-    let rec={id:Date.now().toString()+"_"+id, workerId:id, workerName:w.name, weekStart:fmt(weekDays[0]), weekEnd:fmt(weekDays[weekDays.length-1]), days:sum, wage:w.wage, total, adv, exp, net:total-adv+exp, date:fmt(new Date()), daysData};
+    let rec={id:Date.now().toString()+"_"+id, workerId:id, workerName:w.name, weekStart:fmt(weekDays[0]), weekEnd:fmt(weekDays[weekDays.length-1]), days:sum, wage:w.wage, total, adv, exp, net:total-adv+exp, date:fmt(new Date()), daysData, expList:getExpensesList(id)};
     archive.unshift(rec);
     weekDays.forEach(d=>{ let ds=fmt(d); if(attendance[id]) delete attendance[id][ds]; });
-    advances[id]=0; expenses[id]=[]; save(); closeProfile(); showToast(currentLang==='en'?`Settled ✅`:`تمت التصفية ✅`); openArchive();
+    advances[id]=0; expenses[id]=[]; save(); closeProfile(); showToast(currentLang==='en'?`Settled ✅`:`تمت التصفية ✅`); setTimeout(openArchive,250);
   });
 }
 function settleAll(){
@@ -1126,16 +1126,43 @@ function settleAll(){
       if(weekSum==0) return;
       let total=Math.round(weekSum*w.wage); let adv=getAdvancesTotal(w.id); let exp=getExpensesTotal(w.id);
       let daysData=weekDays.map(d=>{ let ds=fmt(d); let frac=attendanceToFraction(attendance[w.id]?attendance[w.id][fmt(d)]:0); let isFriday=d.getDay()===5; let label=getDayStatusLabel(frac,isFriday); return {date:ds, dayName: currentLang==='en' ? d.toLocaleDateString('en-US',{weekday:'long'}) : d.toLocaleDateString('ar-IQ-u-nu-latn',{weekday:'long'}), frac, label, amount:Math.round(frac*w.wage), isFriday}; });
-      let rec={id:Date.now().toString()+"_"+w.id, workerId:w.id, workerName:w.name, weekStart:fmt(weekDays[0]), weekEnd:fmt(weekDays[weekDays.length-1]), days:weekSum, wage:w.wage, total, adv, exp, net:total-adv+exp, date:now, daysData};
+      let rec={id:Date.now().toString()+"_"+w.id, workerId:w.id, workerName:w.name, weekStart:fmt(weekDays[0]), weekEnd:fmt(weekDays[weekDays.length-1]), days:weekSum, wage:w.wage, total, adv, exp, net:total-adv+exp, date:now, daysData, expList:getExpensesList(w.id)};
       archive.unshift(rec); added++; settledIds.push(w.id);
     });
     workers.forEach(w=>{ if(!settledIds.includes(w.id)) return; weekDays.forEach(d=>{ let ds=fmt(d); if(attendance[w.id]) delete attendance[w.id][ds]; }); advances[w.id]=0; expenses[w.id]=[]; });
-    save(); showToast(currentLang==='en'?`Settled ${added} workers ✅`:`تمت تصفية ${added} عامل ✅`); openArchive();
+    save(); showToast(currentLang==='en'?`Settled ${added} workers ✅`:`تمت تصفية ${added} عامل ✅`); setTimeout(openArchive,250);
   });
 }
 function deleteWorker(id){let t=currentLang==='en'?'Delete worker permanently?':'حذف العامل نهائياً؟';let m=currentLang==='en'?'It will also be deleted from cloud':'سيتم حذفه من السحابة ايضا';askConfirm(t,m,async()=>{workers=workers.filter(w=>w.id!=id);delete attendance[id];delete advances[id];delete expenses[id];closeProfile();save();try{let uid=currentUserId||localStorage.getItem('firas_last_uid')||localStorage.getItem('firas_uid');if(uid){await db.collection('firas_data').doc(uid).collection('workers').doc(id).delete();await db.collection('firas_data').doc(uid).collection('attendance').doc(id).delete().catch(()=>{});await db.collection('firas_data').doc(uid).collection('advances').doc(id).delete().catch(()=>{});}}catch(e){}});}
 function deleteArchiveRec(id){let t=currentLang==='en'?'Delete archive record?':'حذف سجل الأرشيف؟';let m=currentLang==='en'?'Cannot be undone':'لا يمكن التراجع';askConfirm(t,m,async()=>{archive=archive.filter(x=>x.id!=id);save();openArchive();try{let uid=currentUserId||localStorage.getItem('firas_last_uid')||localStorage.getItem('firas_uid');if(uid){await db.collection('firas_data').doc(uid).collection('archive').doc(id).delete().catch(()=>{});}}catch(e){}});}function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}
-function openArchive(){document.getElementById('archiveModal').style.display='block'; let list=document.getElementById('archiveList'); let isEn=currentLang==='en'; let noArch=isEn?'No archive':'لا يوجد أرشيف'; let toW=isEn?'to':'الى'; let dayW=isEn?'Day':'يوم'; list.innerHTML=archive.length?archive.map(r=>{let daysHtml=r.daysData?r.daysData.map(d=>{let frac=d.frac||0; let isFri=d.isFriday||false; let label=''; try{label=getDayStatusLabel(frac,isFri)}catch(e){label=d.label} let dayName=d.dayName; try{let dObj=new Date(d.date); if(!isNaN(dObj)) dayName=dObj.toLocaleDateString(isEn?'en-US':'ar-IQ-u-nu-latn',{weekday:'long'})}catch(e){} return `<div class="flex justify-between text-[11px] py-1 border-b border-white/5"><span>${esc(dayName)} ${esc(d.date)} ${isFri?'⭐':''}</span><span class="${frac>1?'text-amber-400 font-bold':frac>0?'text-green-400':isFri?'text-amber-400':'text-zinc-500'}">${esc(label)}</span></div>`}).join(''):''; return `<div class="glass rounded-xl p-4 mb-3"><div class="flex justify-between items-start"><div><p class="font-bold">${esc(r.workerName)}</p><p class="en-num text-xs text-zinc-400">${esc(r.weekStart)} ${toW} ${esc(r.weekEnd)} • ${dayW} ${esc(r.days)} • ${esc(r.date)}</p></div><button onclick="haptic('delete');deleteArchiveRec('${esc(r.id)}')" class="btn-pro w-8 h-8 bg-red-500/20 text-red-400 rounded-full"><i class="fa-solid fa-trash"></i></button></div><div class="mt-3 bg-black/30 rounded-xl p-3">${daysHtml}</div><p class="en-num text-sm mt-2">${t('total')} ${en(r.total)} - ${t('advance')} ${en(r.adv)}${r.exp?` - ${isEn?'Expenses':'مصاريف'} ${en(r.exp)}`:''} - ${t('net')} <span class="text-amber-400 font-black">${en(r.net)} ${t('currency')}</span></p></div>`;}).join(''):`<p class="text-center text-zinc-500 mt-10">${esc(noArch)}</p>`; pushModal('archive');}
+function openArchive(){document.getElementById('archiveModal').style.display='block'; let list=document.getElementById('archiveList'); let isEn=currentLang==='en'; let noArch=isEn?'No archive':'لا يوجد أرشيف'; let toW=isEn?'to':'الى'; let dayW=isEn?'Day':'يوم'; list.innerHTML=archive.length?`<button onclick="haptic('delete');clearArchive()" class="btn-pro w-full mb-3 py-3 rounded-xl text-xs font-black bg-red-500/10 border border-red-500/30 text-red-400"><i class="fa-solid fa-trash"></i> ${isEn?'Delete All':'حذف الكل'} (${archive.length})</button>`+archive.map(r=>{let daysHtml=r.daysData?r.daysData.map(d=>{let frac=d.frac||0; let isFri=d.isFriday||false; let label=''; try{label=getDayStatusLabel(frac,isFri)}catch(e){label=d.label} let dayName=d.dayName; try{let dObj=new Date(d.date); if(!isNaN(dObj)) dayName=dObj.toLocaleDateString(isEn?'en-US':'ar-IQ-u-nu-latn',{weekday:'long'})}catch(e){} return `<div class="flex justify-between text-[11px] py-1 border-b border-white/5"><span>${esc(dayName)} ${esc(d.date)} ${isFri?'⭐':''}</span><span class="${frac>1?'text-amber-400 font-bold':frac>0?'text-green-400':isFri?'text-amber-400':'text-zinc-500'}">${esc(label)}</span></div>`}).join(''):''; return `<div class="glass rounded-xl p-4 mb-3"><div class="flex justify-between items-start"><div><p class="font-bold">${esc(r.workerName)}</p><p class="en-num text-xs text-zinc-400">${esc(r.weekStart)} ${toW} ${esc(r.weekEnd)} • ${dayW} ${esc(r.days)} • ${esc(r.date)}</p></div><div class="flex gap-2"><button onclick="haptic('save');sendArchiveWhatsApp('${esc(r.id)}')" class="btn-pro w-8 h-8 bg-[#25D366]/20 text-[#25D366] border border-[#25D366]/30 rounded-full"><i class="fa-brands fa-whatsapp"></i></button><button onclick="haptic('delete');deleteArchiveRec('${esc(r.id)}')" class="btn-pro w-8 h-8 bg-red-500/20 text-red-400 rounded-full"><i class="fa-solid fa-trash"></i></button></div></div><div class="mt-3 bg-black/30 rounded-xl p-3">${daysHtml}</div><p class="en-num text-sm mt-2">${t('total')} ${en(r.total)} - ${t('advance')} ${en(r.adv)}${r.exp?` - ${isEn?'Expenses':'مصاريف'} ${en(r.exp)}`:''} - ${t('net')} <span class="text-amber-400 font-black">${en(r.net)} ${t('currency')}</span></p></div>`;}).join(''):`<p class="text-center text-zinc-500 mt-10">${esc(noArch)}</p>`; pushModal('archive');}
+function sendArchiveWhatsApp(rid){
+  let r=archive.find(x=>String(x.id)===String(rid)); if(!r) return;
+  let isEn=currentLang==='en', dd=r.daysData||[], monthly=dd.length>7, cur=isEn?'IQD':'د.ع';
+  let lines=dd.map(d=>{
+    let label=getDayStatusLabel(d.frac||0,d.isFriday);
+    let o=new Date(d.date), ok=!isNaN(o);
+    let dayName=ok?o.toLocaleDateString(isEn?'en-US':'ar-IQ-u-nu-latn',{weekday:'long'}):(d.dayName||'');
+    let title=monthly&&ok?(isEn?`${dayName} ${o.getDate()}`:`${dayName} ${o.getDate()} الشهر`):dayName;
+    return `${title} : ${label}`;
+  }).join('\n');
+  let exps=Array.isArray(r.expList)?r.expList:[];
+  let expTxt=exps.length?'\n'+exps.map(x=>`${en(x.amount)} ${cur} - ${x.reason||''}`).join('\n'):(r.exp?`\n${en(r.exp)} ${cur}`:'');
+  let msg=isEn?
+  `🧾 *Statement - ${r.workerName}* 🧾\n━━━━━━━━━━━━━━\nPeriod : ${r.weekStart} to ${r.weekEnd}\n(${monthly?'Monthly':'Weekly'})\nDaily Wage : ${en(r.wage)} IQD\nTotal Days : (${formatDays(r.days)})\n━━━━━━━━━━━━━━\n\n${lines}\n\n━━━━━━━━━━━━━━\nDue : ${en(r.total)} IQD\nAdvance : ${en(r.adv)} IQD${expTxt}\n*Total : ${en(r.net)} IQD* 💰`:
+  `🧾 *كشف حساب - ${r.workerName}* 🧾\n━━━━━━━━━━━━━━\nالفترة : ${r.weekStart} الى ${r.weekEnd}\n(${monthly?'شهري':'أسبوعي'})\nاليومية : ${en(r.wage)} د.ع\nعدد الأيام : (${formatDays(r.days)})\n━━━━━━━━━━━━━━\n\n${lines}\n\n━━━━━━━━━━━━━━\nالمستحق : ${en(r.total)} د.ع\nالسلف : ${en(r.adv)} د.ع${expTxt}\n*المجموع : ${en(r.net)} د.ع* 💰`;
+  window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`,'_blank');
+}
+function clearArchive(){
+  if(!archive.length) return;
+  let isEn=currentLang==='en';
+  askConfirm(isEn?'Delete ALL archive records?':'حذف كل سجلات الأرشيف؟', isEn?`${archive.length} records will be deleted permanently - cannot be undone`:`راح تنحذف ${archive.length} سجل نهائياً - لا يمكن التراجع`, ()=>{
+    archive=[];
+    save();
+    openArchive();
+    showToast(isEn?'Archive cleared ✅':'تم حذف الأرشيف ✅');
+  });
+}
 function closeArchive(){let m=document.getElementById('archiveModal'); if(m) m.style.display='none'; if(history.state && history.state.modal=='archive'){ history.back(); }}
 function openBackup(){document.getElementById('backupModal').style.display='flex'; pushModal('backup');}
 function closeBackup(){let m=document.getElementById('backupModal'); if(m) m.style.display='none'; if(history.state && history.state.modal=='backup'){ history.back(); }}
@@ -1230,11 +1257,11 @@ function sendAllWhatsApp(){
     let details = days.map(d=>{
       let attVal = attendance[w.id]?attendance[w.id][fmt(d)]:0;
       let frac = attendanceToFraction(attVal);
-      let dayName = isEn ? d.toLocaleDateString('en-US',{weekday:'long'}) : d.toLocaleDateString('ar-EG-u-nu-latn',{weekday:'long'});
+      let dayName = isEn ? d.toLocaleDateString('en-US',{weekday:'long'}) : d.toLocaleDateString('ar-IQ-u-nu-latn',{weekday:'long'});
       let statusText = getDayStatusLabel(frac, d.getDay()===5);
       let dayTitle = (viewMode==='monthly') ? (currentLang==='en' ? `${dayName} ${d.getDate()}` : `${dayName} ${d.getDate()} الشهر`) : dayName; return `${dayTitle} : ${statusText}`;
     }).join('\n');
-    return isEn ? `🧾 *Statement - ${w.name}* 🧾\n━━━━━━━━━━━━━━\nPeriod : ${fmt(days[0])} to ${fmt(days[days.length-1])}\n(${periodType})\nDaily Wage : ${en(w.wage)} IQD\nTotal Days : (${formatDays(weekSum)})\n━━━━━━━━━━━━━━\n\n${details}\n\n━━━━━━━━━━━━━━\nDue : ${en(total)} IQD\nAdvance : ${en(adv)} IQD${getExpensesList(w.id).length?`\n${getExpensesList(w.id).map(x=>`${en(x.amount)} IQD - ${x.reason||''}`).join('\n')}`:''}\n*Total : ${en(net)} IQD* 💰\n` : `🧾 *كشف حساب - ${w.name}* 🧾\n━━━━━━━━━━━━━━\nالفترة : ${fmt(days[0])} الى ${fmt(days[days.length-1])}\n(${periodType})\nاليومية : ${en(w.wage)} د.ع\nعدد الأيام : (${formatDays(weekSum)})\n━━━━━━━━━━━━━━\n\n${details}\n\n━━━━━━━━━━━━━━\nالمستحق : ${en(total)} د.ع\nالسلف : ${en(adv)} د.ع${getExpensesList(w.id).length?`\n${getExpensesList(w.id).map(x=>`${en(x.amount)} - ${x.reason||''}`).join('\n')}`:''}\n*المجموع : ${en(net)} د.ع* 💰\n`;
+    return isEn ? `🧾 *Statement - ${w.name}* 🧾\n━━━━━━━━━━━━━━\nPeriod : ${fmt(days[0])} to ${fmt(days[days.length-1])}\n(${periodType})\nDaily Wage : ${en(w.wage)} IQD\nTotal Days : (${formatDays(weekSum)})\n━━━━━━━━━━━━━━\n\n${details}\n\n━━━━━━━━━━━━━━\nDue : ${en(total)} IQD\nAdvance : ${en(adv)} IQD${getExpensesList(w.id).length?`\n${getExpensesList(w.id).map(x=>`${en(x.amount)} IQD - ${x.reason||''}`).join('\n')}`:''}\n*Total : ${en(net)} IQD* 💰\n` : `🧾 *كشف حساب - ${w.name}* 🧾\n━━━━━━━━━━━━━━\nالفترة : ${fmt(days[0])} الى ${fmt(days[days.length-1])}\n(${periodType})\nاليومية : ${en(w.wage)} د.ع\nعدد الأيام : (${formatDays(weekSum)})\n━━━━━━━━━━━━━━\n\n${details}\n\n━━━━━━━━━━━━━━\nالمستحق : ${en(total)} د.ع\nالسلف : ${en(adv)} د.ع${getExpensesList(w.id).length?`\n${getExpensesList(w.id).map(x=>`${en(x.amount)} د.ع - ${x.reason||''}`).join('\n')}`:''}\n*المجموع : ${en(net)} د.ع* 💰\n`;
   }).join('\n'+'='.repeat(25)+'\n\n');
   let grandTotal = workers.reduce((s,w)=>{ let weekSum=days.reduce((sd,d)=>sd+attendanceToFraction(attendance[w.id]?attendance[w.id][fmt(d)]:0),0); return s + Math.round(weekSum*w.wage) - (getAdvancesTotal(w.id)) + getExpensesTotal(w.id); },0);
   let footer = isEn ? `\n${'='.repeat(25)}\n*Total Net for All: ${en(grandTotal)} IQD*` : `\n${'='.repeat(25)}\n*المجموع الكلي للباقي: ${en(grandTotal)} د.ع*`;
@@ -1659,7 +1686,7 @@ renderProfile = function(id){
 </div>
 <div class="flex gap-2 mb-3"><input id='expDateInput' type='text' placeholder='2026-10-29' value='${new Date().toISOString().split('T')[0]}' class='w-[130px] bg-zinc-800 border border-zinc-700 rounded-lg px-2 py-2 text-xs en-num'></div>
 <div id='expList' class="space-y-1.5 max-h-[180px] overflow-y-auto">
-${(function(){let list=getExpensesList(id); if(list.length==0) return `<p class='text-[11px] text-zinc-500 text-center py-2'>${isEn?'No entries yet':'لا يوجد مصاريف مسجلة'}</p>`; return list.map((it, idx)=>{let dayName=getDayName(it.date); return `<div class='flex justify-between items-center bg-white/[0.04] rounded-lg px-3 py-2'><div class='flex flex-col'><span class='text-xs font-bold'><span class='en-num'>${en(it.amount)}</span> ${t('currency')} - ${esc(it.reason||'')}</span><span class='text-[10px] text-zinc-400'>${dayName} • ${toEnDigits(it.date)}</span></span></div><button onclick="haptic('delete');deleteExpenseItem('${id}', ${idx})" class='w-7 h-7 bg-red-500/20 text-red-400 rounded-full'>✕</button></div>`;}).join('');})()}
+${(function(){let list=getExpensesList(id); if(list.length==0) return `<p class='text-[11px] text-zinc-500 text-center py-2'>${isEn?'No entries yet':'لا يوجد مصاريف مسجلة'}</p>`; return list.map((it, idx)=>{let dayName=getDayName(it.date); return `<div class='flex justify-between items-center bg-white/[0.04] rounded-lg px-3 py-2'><div class='flex flex-col'><span class='text-xs font-bold'><span class='en-num'>${en(it.amount)}</span> ${t('currency')} - ${esc(it.reason||'')}</span><span class='text-[10px] text-zinc-400'>${dayName} • ${toEnDigits(it.date)}</span></div><button onclick="haptic('delete');deleteExpenseItem('${id}', ${idx})" class='w-7 h-7 bg-red-500/20 text-red-400 rounded-full'>✕</button></div>`;}).join('');})()}
 </div>
 ${expTotal>0?`<div class="flex justify-end mt-3"><button onclick="haptic('delete');clearExpenses('${id}')" class="text-[11px] bg-red-500/20 text-red-400 px-3 py-1.5 rounded-full font-bold">${isEn?'Clear All':'حذف الكل'} 🗑️</button></div>`:''}
 `;
