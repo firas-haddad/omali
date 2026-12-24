@@ -763,6 +763,15 @@ async function cloudSaveReal(){
 }
 function getWeekStart(d){let dt=new Date(d);let day=dt.getDay();let diff=day===6?0:day+1;dt.setDate(dt.getDate()-diff);dt.setHours(0,0,0,0);return dt;}
 function fmt(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
+function buildTail(isEn,total,adv,exps,net){
+  let cur=isEn?'IQD':'د.ع', parts=[];
+  exps=exps||[];
+  if(adv>0||exps.length) parts.push(`${isEn?'Due':'المستحق'} : ${en(total)} ${cur}`);
+  if(adv>0) parts.push(`${isEn?'Advance':'السلف'} : ${en(adv)} ${cur}`);
+  exps.forEach(x=>parts.push(`${x.reason||(isEn?'Expenses':'مصاريف')} : ${en(x.amount)} ${cur}`));
+  parts.push(`*${isEn?'Total':'المجموع'} : ${en(net)} ${cur}* 💰`);
+  return parts.join('\n');
+}
 function en(n){return Number(n||0).toLocaleString('en-US');}
 function formatDays(n) {
   if (!n) return currentLang === 'en' ? "0 Days" : "0 أيام";
@@ -1146,16 +1155,13 @@ function sendArchiveWhatsApp(rid,short){
     let title=monthly&&ok?(isEn?`${dayName} ${o.getDate()}`:`${dayName} ${o.getDate()} الشهر`):dayName;
     return `${title} : ${label}`;
   }).join('\n');
-  let exps=Array.isArray(r.expList)?r.expList:[];
-  let expTxt=exps.length?'\n'+exps.map(x=>isEn?`${en(x.amount)} ${cur} - ${x.reason||''}`:`${x.reason||'مصاريف'} : ${en(x.amount)} ${cur}`).join('\n'):(r.exp?`\n${isEn?'Expenses':'مصاريف'} : ${en(r.exp)} ${cur}`:'');
-  let mid=short?'':`\n\n${lines}\n\n━━━━━━━━━━━━━━`, tagEn=short?' (Summary)':'', tagAr=short?' مختصر':'';let msg=isEn?
-  `🧾 *Statement${tagEn} - ${r.workerName}* 🧾\n━━━━━━━━━━━━━━\nPeriod : ${r.weekStart} to ${r.weekEnd}\n(${monthly?'Monthly':'Weekly'})\nDaily Wage : ${en(r.wage)} IQD\nTotal Days : (${formatDays(r.days)})\n━━━━━━━━━━━━━━${mid}\nDue : ${en(r.total)} IQD\nAdvance : ${en(r.adv)} IQD${expTxt}\n*Total : ${en(r.net)} IQD* 💰`:
-  `🧾 *كشف حساب${tagAr} - ${r.workerName}* 🧾\n━━━━━━━━━━━━━━\nالفترة : ${r.weekStart} الى ${r.weekEnd}\n(${monthly?'شهري':'أسبوعي'})\nاليومية : ${en(r.wage)} د.ع\nعدد الأيام : (${formatDays(r.days)})\n━━━━━━━━━━━━━━${mid}\nالمستحق : ${en(r.total)} د.ع\nالسلف : ${en(r.adv)} د.ع${expTxt}\n*المجموع : ${en(r.net)} د.ع* 💰`;
-  if(short){
-  msg = isEn ?
-  `Total Days : (${formatDays(r.days)})\n━━━━━━━━━━━━━━\nDue : ${en(r.total)} IQD\nAdvance : ${en(r.adv)} IQD${expTxt}\n*Total : ${en(r.net)} IQD* 💰` :
-  `عدد الأيام : (${formatDays(r.days)})\n━━━━━━━━━━━━━━\nالمستحق : ${en(r.total)} د.ع\nالسلف : ${en(r.adv)} د.ع${expTxt}\n*المجموع : ${en(r.net)} د.ع* 💰`;
-}
+  let exps=(Array.isArray(r.expList)&&r.expList.length)?r.expList:(r.exp?[{amount:r.exp,reason:''}]:[]);
+let tail=buildTail(isEn,r.total,r.adv,exps,r.net);
+let msg;
+if(short){ msg=(isEn?'Total Days : ':'عدد الأيام : ')+`(${formatDays(r.days)})\n━━━━━━━━━━━━━━\n`+tail; }
+else msg = isEn ?
+  `🧾 *Statement - ${r.workerName}* 🧾\n━━━━━━━━━━━━━━\nPeriod : ${r.weekStart} to ${r.weekEnd}\n(${monthly?'Monthly':'Weekly'})\nDaily Wage : ${en(r.wage)} IQD\nTotal Days : (${formatDays(r.days)})\n━━━━━━━━━━━━━━\n\n${lines}\n\n━━━━━━━━━━━━━━\n${tail}` :
+  `🧾 *كشف حساب - ${r.workerName}* 🧾\n━━━━━━━━━━━━━━\nالفترة : ${r.weekStart} الى ${r.weekEnd}\n(${monthly?'شهري':'أسبوعي'})\nاليومية : ${en(r.wage)} د.ع\nعدد الأيام : (${formatDays(r.days)})\n━━━━━━━━━━━━━━\n\n${lines}\n\n━━━━━━━━━━━━━━\n${tail}`;
 window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`,'_blank');
 }
 function clearArchive(){
@@ -1190,15 +1196,13 @@ let totalWord = isEn ? 'Total' : 'المجموع';
 let advWord = isEn ? 'Advance' : 'السلف';
 let netWord = isEn ? 'Net' : 'الباقي';
 let toWord = isEn ? 'to' : 'الى';
-let mid=short?'':`\n\n${lines}\n\n━━━━━━━━━━━━━━`, tagEn=short?' (Summary)':'', tagAr=short?' مختصر':'';let msg = isEn ?
-  `🧾 *Statement${tagEn} - ${w.name}* 🧾\n━━━━━━━━━━━━━━\nPeriod : ${fmt(days[0])} to ${fmt(days[days.length-1])}\n(${viewMode==='weekly'?'Weekly':'Monthly'})\nDaily Wage : ${en(w.wage)} IQD\nTotal Days : (${formatDays(sum)})\n━━━━━━━━━━━━━━${mid}\nDue : ${en(total)} IQD\nAdvance : ${en(adv)} IQD${getExpensesList(id).length?`\n${getExpensesList(id).map(x=>`${en(x.amount)} IQD - ${x.reason||''}`).join('\n')}`:''}\n*Total : ${en(net)} IQD* 💰` :
-  `🧾 *كشف حساب${tagAr} - ${w.name}* 🧾\n━━━━━━━━━━━━━━\nالفترة : ${fmt(days[0])} الى ${fmt(days[days.length-1])}\n(${viewMode==='weekly'?'أسبوعي':'شهري'})\nاليومية : ${en(w.wage)} د.ع\nعدد الأيام : (${formatDays(sum)})\n━━━━━━━━━━━━━━${mid}\nالمستحق : ${en(total)} د.ع\nالسلف : ${en(adv)} د.ع${getExpensesList(id).length?`\n${getExpensesList(id).map(x=>`${x.reason||'مصاريف'} : ${en(x.amount)} د.ع`).join('\n')}`:''}\n*المجموع : ${en(net)} د.ع* 💰`;
-if(short){
-  let ex=getExpensesList(id);
-  msg = isEn ?
-  `Total Days : (${formatDays(sum)})\n━━━━━━━━━━━━━━\nDue : ${en(total)} IQD\nAdvance : ${en(adv)} IQD${ex.length?'\n'+ex.map(x=>`${x.reason||'Expenses'} : ${en(x.amount)} IQD`).join('\n'):''}\n*Total : ${en(net)} IQD* 💰` :
-  `عدد الأيام : (${formatDays(sum)})\n━━━━━━━━━━━━━━\nالمستحق : ${en(total)} د.ع\nالسلف : ${en(adv)} د.ع${ex.length?'\n'+ex.map(x=>`${x.reason||'مصاريف'} : ${en(x.amount)} د.ع`).join('\n'):''}\n*المجموع : ${en(net)} د.ع* 💰`;
-}
+let exps=getExpensesList(id);
+let tail=buildTail(isEn,total,adv,exps,net);
+let msg;
+if(short){ msg=(isEn?'Total Days : ':'عدد الأيام : ')+`(${formatDays(sum)})\n━━━━━━━━━━━━━━\n`+tail; }
+else msg = isEn ?
+  `🧾 *Statement - ${w.name}* 🧾\n━━━━━━━━━━━━━━\nPeriod : ${fmt(days[0])} to ${fmt(days[days.length-1])}\n(${viewMode==='weekly'?'Weekly':'Monthly'})\nDaily Wage : ${en(w.wage)} IQD\nTotal Days : (${formatDays(sum)})\n━━━━━━━━━━━━━━\n\n${lines}\n\n━━━━━━━━━━━━━━\n${tail}` :
+  `🧾 *كشف حساب - ${w.name}* 🧾\n━━━━━━━━━━━━━━\nالفترة : ${fmt(days[0])} الى ${fmt(days[days.length-1])}\n(${viewMode==='weekly'?'أسبوعي':'شهري'})\nاليومية : ${en(w.wage)} د.ع\nعدد الأيام : (${formatDays(sum)})\n━━━━━━━━━━━━━━\n\n${lines}\n\n━━━━━━━━━━━━━━\n${tail}`;
 window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`, '_blank');
 }
 function sendWhatsAppImage(id){
@@ -1208,7 +1212,14 @@ function sendWhatsAppImage(id){
   let total=Math.round(sum*w.wage); let adv=getAdvancesTotal(id); let net=total-adv+getExpensesTotal(id);
   let canvas=document.getElementById('shareCanvas');
   let expListImg = getExpensesList(id);
-let neededH = 380 + days.length * 75 + 350 + expListImg.length * 55;
+let isEnI=currentLang==='en', imgRows=[];
+imgRows.push({t:`${isEnI?'Days':'عدد الأيام'}: ${formatDays(sum)}`,c:'white',f:'bold 30px sans-serif'});
+if(adv>0||expListImg.length) imgRows.push({t:`${isEnI?'Due':'المستحق'}: ${en(total)} ${t('currency')}`,c:'#fbbf24',f:'bold 32px sans-serif'});
+if(adv>0) imgRows.push({t:`${isEnI?'Advance':'السلف'}: ${en(adv)} ${t('currency')}`,c:'#f87171',f:'bold 30px sans-serif'});
+expListImg.forEach(x=>imgRows.push({t:`${x.reason||(isEnI?'Expenses':'مصاريف')} : ${en(x.amount)} ${t('currency')}`,c:'#4ade80',f:'bold 28px sans-serif'}));
+imgRows.push({t:`${isEnI?'Total':'المجموع'}: ${en(net)} ${t('currency')}`,c:'#22c55e',f:'bold 38px sans-serif'});
+let _boxH = 40 + imgRows.length*56 + 20;
+let neededH = 300 + days.length*75 + 20 + _boxH + 80;
   canvas.width=1080; canvas.height=neededH;
   let ctx=canvas.getContext('2d');
   ctx.fillStyle='#0f0f0f';ctx.fillRect(0,0,canvas.width,canvas.height);
@@ -1226,25 +1237,8 @@ let neededH = 380 + days.length * 75 + 350 + expListImg.length * 55;
     ctx.textAlign='left';ctx.fillStyle='#d4d4d8';ctx.font='22px monospace';ctx.fillText(`${ds}`,90,y); y+=75;
   });
 y+=20;
-let _boxH = 280 + expListImg.length*50;
 ctx.fillStyle='#333'; ctx.fillRect(80,y,920,_boxH); ctx.textAlign='right';
-
-ctx.fillStyle='white'; ctx.font='bold 30px sans-serif';
-ctx.fillText(`${currentLang==='en'?'Days':'عدد الأيام'}: ${formatDays(sum)}`,900,y+50);
-
-ctx.fillStyle='#fbbf24'; ctx.font='bold 32px sans-serif';
-ctx.fillText(`${currentLang==='en'?'Due':'المستحق'}: ${en(total)} ${t('currency')}`,900,y+105);
-
-ctx.fillStyle='#f87171'; ctx.font='bold 30px sans-serif';
-ctx.fillText(`${currentLang==='en'?'Advance':'السلف'}: ${en(adv)} ${t('currency')}`,900,y+155);
-
-expListImg.forEach((x,i)=>{
-  ctx.fillStyle='#4ade80'; ctx.font='bold 28px sans-serif';
-  ctx.fillText(`${en(x.amount)} ${t('currency')} - ${x.reason||''}`,900,y+205+i*50);
-});
-
-ctx.fillStyle='#22c55e'; ctx.font='bold 38px sans-serif';
-ctx.fillText(`${currentLang==='en'?'Total':'المجموع'}: ${en(net)} ${t('currency')}`,900,y+205+expListImg.length*50+45);
+imgRows.forEach((r,k)=>{ ctx.fillStyle=r.c; ctx.font=r.f; ctx.fillText(r.t,900,y+55+k*56); });
   canvas.toBlob(blob=>{
     let file=new File([blob],`${w.name}.png`,{type:'image/png'});
     if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file]}).catch(()=>{});}
@@ -1272,7 +1266,8 @@ function sendAllWhatsApp(){
       let statusText = getDayStatusLabel(frac, d.getDay()===5);
       let dayTitle = (viewMode==='monthly') ? (currentLang==='en' ? `${dayName} ${d.getDate()}` : `${dayName} ${d.getDate()} الشهر`) : dayName; return `${dayTitle} : ${statusText}`;
     }).join('\n');
-    return isEn ? `🧾 *Statement - ${w.name}* 🧾\n━━━━━━━━━━━━━━\nPeriod : ${fmt(days[0])} to ${fmt(days[days.length-1])}\n(${periodType})\nDaily Wage : ${en(w.wage)} IQD\nTotal Days : (${formatDays(weekSum)})\n━━━━━━━━━━━━━━\n\n${details}\n\n━━━━━━━━━━━━━━\nDue : ${en(total)} IQD\nAdvance : ${en(adv)} IQD${getExpensesList(w.id).length?`\n${getExpensesList(w.id).map(x=>`${en(x.amount)} IQD - ${x.reason||''}`).join('\n')}`:''}\n*Total : ${en(net)} IQD* 💰\n` : `🧾 *كشف حساب - ${w.name}* 🧾\n━━━━━━━━━━━━━━\nالفترة : ${fmt(days[0])} الى ${fmt(days[days.length-1])}\n(${periodType})\nاليومية : ${en(w.wage)} د.ع\nعدد الأيام : (${formatDays(weekSum)})\n━━━━━━━━━━━━━━\n\n${details}\n\n━━━━━━━━━━━━━━\nالمستحق : ${en(total)} د.ع\nالسلف : ${en(adv)} د.ع${getExpensesList(w.id).length?`\n${getExpensesList(w.id).map(x=>`${x.reason||'مصاريف'} : ${en(x.amount)} د.ع`).join('\n')}`:''}\n*المجموع : ${en(net)} د.ع* 💰\n`;
+    let tail=buildTail(isEn,total,adv,getExpensesList(w.id),net);
+    return isEn ? `🧾 *Statement - ${w.name}* 🧾\n━━━━━━━━━━━━━━\nPeriod : ${fmt(days[0])} to ${fmt(days[days.length-1])}\n(${periodType})\nDaily Wage : ${en(w.wage)} IQD\nTotal Days : (${formatDays(weekSum)})\n━━━━━━━━━━━━━━\n\n${details}\n\n━━━━━━━━━━━━━━\n${tail}\n` : `🧾 *كشف حساب - ${w.name}* 🧾\n━━━━━━━━━━━━━━\nالفترة : ${fmt(days[0])} الى ${fmt(days[days.length-1])}\n(${periodType})\nاليومية : ${en(w.wage)} د.ع\nعدد الأيام : (${formatDays(weekSum)})\n━━━━━━━━━━━━━━\n\n${details}\n\n━━━━━━━━━━━━━━\n${tail}\n`;
   }).join('\n'+'='.repeat(25)+'\n\n');
   let grandTotal = workers.reduce((s,w)=>{ let weekSum=days.reduce((sd,d)=>sd+attendanceToFraction(attendance[w.id]?attendance[w.id][fmt(d)]:0),0); return s + Math.round(weekSum*w.wage) - (getAdvancesTotal(w.id)) + getExpensesTotal(w.id); },0);
   let footer = isEn ? `\n${'='.repeat(25)}\n*Total Net for All: ${en(grandTotal)} IQD*` : `\n${'='.repeat(25)}\n*المجموع الكلي للباقي: ${en(grandTotal)} د.ع*`;
