@@ -1158,7 +1158,7 @@ function sendArchiveWhatsApp(rid,short){
   let exps=(Array.isArray(r.expList)&&r.expList.length)?r.expList:(r.exp?[{amount:r.exp,reason:''}]:[]);
 let tail=buildTail(isEn,r.total,r.adv,exps,r.net);
 let msg;
-if(short){ msg=(isEn?'Total Days : ':'عدد الأيام : ')+`(${formatDays(r.days)})\n━━━━━━━━━━━━━━\n`+tail; }
+if(short){ msg=`${r.workerName}\n${isEn?'Period':'الفترة'} : ${r.weekStart} ${isEn?'to':'الى'} ${r.weekEnd}\n`+(isEn?'Total Days : ':'عدد الأيام : ')+`(${formatDays(r.days)})\n━━━━━━━━━━━━━━\n`+tail; }
 else msg = isEn ?
   `🧾 *Statement - ${r.workerName}* 🧾\n━━━━━━━━━━━━━━\nPeriod : ${r.weekStart} to ${r.weekEnd}\n(${monthly?'Monthly':'Weekly'})\nDaily Wage : ${en(r.wage)} IQD\nTotal Days : (${formatDays(r.days)})\n━━━━━━━━━━━━━━\n\n${lines}\n\n━━━━━━━━━━━━━━\n${tail}` :
   `🧾 *كشف حساب - ${r.workerName}* 🧾\n━━━━━━━━━━━━━━\nالفترة : ${r.weekStart} الى ${r.weekEnd}\n(${monthly?'شهري':'أسبوعي'})\nاليومية : ${en(r.wage)} د.ع\nعدد الأيام : (${formatDays(r.days)})\n━━━━━━━━━━━━━━\n\n${lines}\n\n━━━━━━━━━━━━━━\n${tail}`;
@@ -1199,7 +1199,7 @@ let toWord = isEn ? 'to' : 'الى';
 let exps=getExpensesList(id,days);
 let tail=buildTail(isEn,total,adv,exps,net);
 let msg;
-if(short){ msg=(isEn?'Total Days : ':'عدد الأيام : ')+`(${formatDays(sum)})\n━━━━━━━━━━━━━━\n`+tail; }
+if(short){ msg=`${w.name}\n${isEn?'Period':'الفترة'} : ${fmt(days[0])} ${isEn?'to':'الى'} ${fmt(days[days.length-1])}\n`+(isEn?'Total Days : ':'عدد الأيام : ')+`(${formatDays(sum)})\n━━━━━━━━━━━━━━\n`+tail; }
 else msg = isEn ?
   `🧾 *Statement - ${w.name}* 🧾\n━━━━━━━━━━━━━━\nPeriod : ${fmt(days[0])} to ${fmt(days[days.length-1])}\n(${viewMode==='weekly'?'Weekly':'Monthly'})\nDaily Wage : ${en(w.wage)} IQD\nTotal Days : (${formatDays(sum)})\n━━━━━━━━━━━━━━\n\n${lines}\n\n━━━━━━━━━━━━━━\n${tail}` :
   `🧾 *كشف حساب - ${w.name}* 🧾\n━━━━━━━━━━━━━━\nالفترة : ${fmt(days[0])} الى ${fmt(days[days.length-1])}\n(${viewMode==='weekly'?'أسبوعي':'شهري'})\nاليومية : ${en(w.wage)} د.ع\nعدد الأيام : (${formatDays(sum)})\n━━━━━━━━━━━━━━\n\n${lines}\n\n━━━━━━━━━━━━━━\n${tail}`;
