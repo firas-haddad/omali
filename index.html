@@ -34,9 +34,6 @@ html[dir="ltr"] .pill-toggle.weekly .active-bg{left:4px;right:auto}
 html[dir="ltr"] .pill-toggle.monthly .active-bg{right:4px;left:auto}
 .pill-toggle button{position:relative;z-index:1;flex:1;padding:8px 16px;border-radius:100px;font-size:11px;font-weight:900;transition:all 0.2s;color:#9ca3af}
 .pill-toggle button.active{color:#111}
-.user-pill{display:inline-flex;align-items:center;gap:6px;margin-top:5px;max-width:170px;padding:3px 11px 3px 9px;border-radius:100px;background:linear-gradient(135deg,rgba(253,230,138,0.24),rgba(245,158,11,0.08));border:1px solid rgba(251,191,36,0.55);color:#fde68a;font-size:10px;font-weight:900;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 2px 12px rgba(251,191,36,0.22),inset 0 1px 0 rgba(255,255,255,0.12)}
-.user-pill:empty{display:none}
-.user-pill::before{content:"\f807";font-family:"Font Awesome 6 Free";font-weight:900;font-size:9px;color:#fbbf24;flex-shrink:0}
 </style>
 </head>
 <body class="pb-28">
@@ -100,7 +97,7 @@ html[dir="ltr"] .pill-toggle.monthly .active-bg{right:4px;left:auto}
 <header class="p-4 flex justify-between items-center sticky top-0 z-20 bg-[#0f0f0f]/90 backdrop-blur-xl">
 <div style="display:flex;align-items:center;gap:10px">
   <div style="width:40px;height:40px;background:linear-gradient(135deg,#fde68a,#f59e0b);border-radius:12px;display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-building-circle-check" style="color:#111"></i></div>
-  <div><h1 class="font-black" style="font-size:15px;line-height:1.1">عمالي <span style="background:#fbbf24;color:#111;font-size:9px;font-weight:900;padding:2px 6px;border-radius:6px;margin-right:4px">V4.1</span><br><span id="userNameDisplay" class="user-pill"></span></h1></div>
+  <div><h1 class="font-black" style="font-size:15px;line-height:1.1">عمالي <span style="background:#fbbf24;color:#111;font-size:9px;font-weight:900;padding:2px 6px;border-radius:6px;margin-right:4px">V4.1</span><br><span id="userNameDisplay" style="font-size:10px;color:#fde68a;font-weight:700;text-shadow:0 0 6px rgba(251,191,36,0.25)"></span></h1></div>
 </div>
 <div class="flex gap-2 items-center">
 <div id="appLangSwitch" class="lang-switch" style="display:none">
